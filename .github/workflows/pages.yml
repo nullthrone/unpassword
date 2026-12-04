@@ -3,6 +3,8 @@ name: Deploy to GitHub Pages
 # The web app (/app/) is always built from a release tag, so every deployed app can be
 # verified against a tag. The documentation site is built from the triggering ref:
 # - tag v*:        site and app from that tag
+# - release:       release-please.yml calls this workflow with the tag it created (a tag created
+#                  with GITHUB_TOKEN triggers no push run): site and app from that tag
 # - push to main:  site from main when site inputs changed, app from the latest release tag;
 #                  skipped while main has unreleased app changes, so the published docs never
 #                  describe an app that is not deployed (they go live with the next tag)
@@ -17,6 +19,12 @@ on:
       - 'design/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag (v*) to deploy site and app from
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -35,11 +43,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.tag || github.ref }}
           fetch-depth: 0
       - name: Resolve the app release
         id: release
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          SITE_REF: ${{ inputs.tag || github.ref_name }}
         run: |
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+          if [[ -n "$INPUT_TAG" ]]; then
+            tag="$INPUT_TAG"
+          elif [[ "$GITHUB_REF_TYPE" == tag ]]; then
             tag="$GITHUB_REF_NAME"
           else
             tag=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
@@ -52,9 +66,9 @@ jobs:
           if ! git diff --quiet "$tag" HEAD -- web ':(exclude)web/tests' ':(exclude)web/e2e'; then
             if [[ "$GITHUB_EVENT_NAME" == push ]]; then
               deploy=false
-              echo "::notice::$GITHUB_REF_NAME has app changes not released in $tag. The documentation goes live with the next release tag, or run this workflow manually."
+              echo "::notice::$SITE_REF has app changes not released in $tag. The documentation goes live with the next release tag, or run this workflow manually."
             else
-              echo "::warning::Deploying documentation from $GITHUB_SHA with the app from $tag; the documentation may describe unreleased app changes."
+              echo "::warning::Deploying documentation from $(git rev-parse HEAD) with the app from $tag; the documentation may describe unreleased app changes."
             fi
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
@@ -62,7 +76,7 @@ jobs:
           {
             echo "| | Ref | Commit |"
             echo "|---|---|---|"
-            echo "| Site | \`$GITHUB_REF_NAME\` | \`$GITHUB_SHA\` |"
+            echo "| Site | \`$SITE_REF\` | \`$(git rev-parse HEAD)\` |"
             echo "| App | \`$tag\` | \`$(git rev-parse "$tag^{commit}")\` |"
             echo
             echo "Deploy: **$deploy**"
@@ -99,9 +113,10 @@ jobs:
         if: steps.release.outputs.deploy == 'true'
         run: |
           printf 'site %s %s\napp %s %s\n' \
-            "$GITHUB_REF_NAME" "$GITHUB_SHA" "$TAG" "$(git rev-parse "$TAG^{commit}")" > _site/BUILD.txt
+            "$SITE_REF" "$(git rev-parse HEAD)" "$TAG" "$(git rev-parse "$TAG^{commit}")" > _site/BUILD.txt
         env:
           TAG: ${{ steps.release.outputs.tag }}
+          SITE_REF: ${{ inputs.tag || github.ref_name }}
       - name: Checksums of every published file
         if: steps.release.outputs.deploy == 'true'
         run: node web/scripts/checksums.mjs _site

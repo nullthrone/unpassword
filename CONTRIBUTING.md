@@ -37,4 +37,6 @@ Keep the map current: a new code area or document gets a rule. A rule that mostl
 
 ### Publishing
 
+Releases come from the release pull request that release-please keeps open on `main` (see the [setup guide](docs/SETUP.md#5-deploy-the-site-and-the-web-app)). It reads the commit messages on `main`, so write them as [Conventional Commits](https://www.conventionalcommits.org/): `fix:` releases a patch, `feat:` a minor version before 1.0, and `docs:`, `test:`, `ci:`, `chore:` and `refactor:` release nothing.
+
 The documentation site deploys automatically when `docs/`, `site/` or `design/` change on `main`. The web app under `/app/` is always built from the latest release tag. While `main` contains app changes that are not released yet, the automatic deployment is skipped, so the site never describes an app that is not deployed; the documentation then goes live with the next release tag. Details are in the [setup guide](docs/SETUP.md#5-deploy-the-site-and-the-web-app).
