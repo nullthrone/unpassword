@@ -87,7 +87,8 @@ None of these values is secret. They end up in the public JavaScript bundle by d
 
 It runs when:
 
-- **a tag `v*` is pushed** (e.g. `v0.1.0`): site and app from that tag. This is how a release is published, and the first deployment needs one.
+- **a release is merged**: release-please (`.github/workflows/release-please.yml`) keeps a release pull request open on `main` that bumps the versions in `web/` and `site/` and prepends `CHANGELOG.md`, based on the [Conventional Commits](https://www.conventionalcommits.org/) since the last release. Close and reopen it so CI and the docs drift check run on it, then merge it: the merge creates the tag `v*` and the GitHub release and runs this workflow with that tag (site and app from the tag). This is how a release is published. It needs *Settings* → *Actions* → *General* → *Allow GitHub Actions to create and approve pull requests*.
+- **a tag `v*` is pushed** by hand (e.g. `v0.1.0`): site and app from that tag. The first deployment needs a tag.
 - **`docs/`, `site/` or `design/` change on `main`**: site from `main`, app from the latest release tag. Skipped while `main` contains app changes that are not released yet, so the site never describes an app that is not deployed; the documentation then goes live with the next tag.
 - **started manually** (*Actions* → *Deploy to GitHub Pages* → *Run workflow*): site from the chosen branch or tag, app from that tag or else the latest release tag, without the skip. Use it to publish an urgent documentation fix (e.g. the privacy policy) ahead of a release.
 
