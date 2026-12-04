@@ -41,7 +41,7 @@ jobs:
     outputs:
       deploy: ${{ steps.release.outputs.deploy }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.tag || github.ref }}
           fetch-depth: 0
@@ -81,7 +81,7 @@ jobs:
             echo
             echo "Deploy: **$deploy**"
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         if: steps.release.outputs.deploy == 'true'
         with:
           node-version: 22
@@ -120,12 +120,12 @@ jobs:
       - name: Checksums of every published file
         if: steps.release.outputs.deploy == 'true'
         run: node web/scripts/checksums.mjs _site
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: steps.release.outputs.deploy == 'true'
         with:
           name: SHA256SUMS
           path: _site/SHA256SUMS.txt
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         if: steps.release.outputs.deploy == 'true'
         with:
           path: _site
@@ -139,4 +139,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
